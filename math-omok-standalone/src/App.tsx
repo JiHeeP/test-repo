@@ -7,7 +7,7 @@ import type { OmokSetup } from './Omok'
 import { TOPICS } from './problems'
 
 const DEFAULT_OMOK: OmokSetup = { rule: 'four', mode: 'pvc', aiRate: 0.6, topic: 'dec', stage: 0, timeLimit: 30 }
-const DEFAULT_BALLOON: BalloonSetup = { seconds: 13, count: 10 }
+const DEFAULT_BALLOON: BalloonSetup = { seconds: 60, hint: true }
 
 type ChoiceProps<T> = { title: string; value: T; options: [T, string][]; onChange: (v: T) => void }
 
@@ -40,7 +40,7 @@ export default function App() {
   return (
     <main className="container">
       <h1>수학 오목·풍선</h1>
-      <p className="sub">{game === 'omok' ? '칸 누르기 → 문제 풀기 → 맞으면 돌 놓기' : '문제 보기 → 답이 적힌 풍선 터뜨리기'}</p>
+      <p className="sub">{game === 'omok' ? '칸 누르기 → 문제 풀기 → 맞으면 돌 놓기' : '문제 보기 → 답이 적힌 풍선에 화살 쏘기'}</p>
 
       <section className="card">
         <Choice title="게임" value={game} onChange={setGame} options={[['omok', '오목·사목'], ['balloon', '풍선 터뜨리기']]} />
@@ -69,8 +69,8 @@ export default function App() {
         ) : (
           <>
             <p className="gameNote">문제: 소수의 곱셈 1단계 (2×7=14 → 0.2×0.7)</p>
-            <Choice title="풍선 빠르기" value={balloon.seconds} onChange={seconds => setBalloon(b => ({ ...b, seconds }))} options={[[13, '느리게'], [9, '보통'], [6, '빠르게']]} />
-            <Choice title="문제 수" value={balloon.count} onChange={count => setBalloon(b => ({ ...b, count }))} options={[[10, '10문제'], [20, '20문제']]} />
+            <Choice title="시간" value={balloon.seconds} onChange={seconds => setBalloon(b => ({ ...b, seconds }))} options={[[30, '30초'], [60, '60초'], [90, '90초'], [0, '무한']]} />
+            <Choice title="÷ 힌트" value={balloon.hint ? 1 : 0} onChange={v => setBalloon(b => ({ ...b, hint: v === 1 }))} options={[[1, '늘 보이기'], [0, '틀렸을 때만']]} />
           </>
         )}
 

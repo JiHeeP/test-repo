@@ -84,7 +84,7 @@ function decimalProblem(a: number, i: number, b: number, j: number, withGiven: b
   }
 }
 
-/** 1단계에 나오는 수. 풍선 보기를 만들 때도 쓴다. */
+/** 1단계에 나오는 수. 풍선 게임도 같은 수를 쓴다. */
 type DecimalSeed = { a: number; i: number; b: number; j: number }
 
 function decimalSeed(): DecimalSeed {
@@ -107,12 +107,12 @@ function decimalDirect(): Problem {
   return decimalProblem(oneDecimal(), 1, oneDecimal(), 1, false)
 }
 
-/** 풍선 보기 4개: 숫자는 같고 소수점 자리만 다르다 (14, 1.4, 0.14, 0.014) */
-export function balloonProblem(): { problem: Problem; choices: string[] } {
+export type BalloonQuestion = { problem: Problem; choices: string[] }
+
+/** 풍선 보기 5개: 숫자는 같고 소수점 자리만 다르다 (14, 1.4, 0.14, 0.014, 0.0014). 정답은 늘 가운데 셋 중 하나다. */
+export function balloonQuestion(): BalloonQuestion {
   const { a, i, b, j } = decimalSeed()
-  const places = i + j
-  const start = randInt(Math.max(0, places - 3), 1)
-  const choices = [0, 1, 2, 3].map(k => shiftPoint(a * b, start + k))
+  const choices = [0, 1, 2, 3, 4].map(places => shiftPoint(a * b, places))
   for (let k = choices.length - 1; k > 0; k -= 1) {
     const other = randInt(0, k)
     ;[choices[k], choices[other]] = [choices[other], choices[k]]

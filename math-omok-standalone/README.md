@@ -12,7 +12,7 @@
 | `src/board.ts` | 판 크기, 승리 판정, 컴퓨터의 수 |
 | `src/App.tsx` | 시작 화면(게임·단계·제한 시간 고르기) |
 | `src/Omok.tsx`, `src/QuestionModal.tsx` | 오목·사목과 문제 창 |
-| `src/Balloon.tsx` | 풍선 터뜨리기 (소수의 곱셈 1단계) |
+| `src/Balloon.tsx`, `src/ArcheryRange.tsx` | 풍선 터뜨리기 (소수의 곱셈 1단계). 점수·시간·결과와, 풍선 움직임·화살 |
 
 ## 정답 기준
 
