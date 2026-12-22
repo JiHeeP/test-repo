@@ -1,73 +1,27 @@
-# React + TypeScript + Vite
+# 수학 오목·풍선
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+문제를 맞혀야 돌을 놓는 오목·사목과, 답이 적힌 풍선을 터뜨리는 게임. Vite + React.
 
-Currently, two official plugins are available:
+배포 주소: https://math-omok-standalone.vercel.app/
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+| 파일 | 하는 일 |
+|---|---|
+| `src/problems.ts` | 문제 만들기와 채점 (소수의 곱셈 1·2단계, 분수의 곱셈 1~3단계, 곱셈·나눗셈) |
+| `src/board.ts` | 판 크기, 승리 판정, 컴퓨터의 수 |
+| `src/App.tsx` | 시작 화면(게임·단계·제한 시간 고르기) |
+| `src/Omok.tsx`, `src/QuestionModal.tsx` | 오목·사목과 문제 창 |
+| `src/Balloon.tsx` | 풍선 터뜨리기 (소수의 곱셈 1단계) |
 
-## React Compiler
+## 정답 기준
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- 분수는 기약분수로 써야 한다. 약분하지 않은 답은 틀린 것으로 치지 않고 다시 쓰게 한다.
+- 가분수(7/6)와 대분수(1 1/6)는 둘 다 정답이다. 답이 자연수로 떨어지는 분수 문제는 내지 않는다.
+- 소수는 0.10과 0.1을 같은 답으로 본다.
 
-## Expanding the ESLint configuration
+## 실행
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
 ```
-
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+npm install
+npm run dev
+npm run build
 ```
