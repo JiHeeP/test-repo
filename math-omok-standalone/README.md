@@ -2,7 +2,9 @@
 
 문제를 맞혀야 돌을 놓는 오목·사목과, 답이 적힌 풍선을 터뜨리는 게임. Vite + React.
 
-배포 주소: https://math-omok-standalone.vercel.app/
+배포 주소: https://math-omok-balloon.vercel.app/ (분수·소수 곱셈이 없는 이전 버전은 https://math-omok-standalone.vercel.app/ 에 그대로 있음)
+
+두 Vercel 프로젝트 모두 저장소와 연결되어 있지 않아, 머지해도 사이트는 바뀌지 않는다. 배포는 따로 한다.
 
 | 파일 | 하는 일 |
 |---|---|
