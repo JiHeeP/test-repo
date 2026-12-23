@@ -47,6 +47,7 @@ button.start, button.submit { background: #2563eb; color: white; border-color: #
 .frac > span:first-child { border-bottom: 2.5px solid currentColor; }
 .answerBox { min-width: 76px; min-height: 52px; padding: 4px 10px; font-size: 26px; font-weight: 700; background: #fff; border: 2px solid #caa57a; }
 .answerBox.on { border-color: #2563eb; box-shadow: 0 0 0 3px #bfdbfe; }
+.answerBox.w.empty { border-style: dashed; }
 .answerBox.num { width: 100%; }
 .answerFrac { display: flex; justify-content: center; align-items: center; gap: 10px; }
 .fracBoxes { display: grid; gap: 7px; }
