@@ -35,7 +35,7 @@ export function Solution({ problem }: { problem: Problem }) {
           {problem.fracSteps.map((terms, i) => (
             <span key={i}>
               {' = '}
-              {terms.map((t, k) => <span key={k}>{k > 0 && ' × '}<TermView term={t} /></span>)}
+              {terms.map((t, k) => <span key={k}>{k > 0 && ` ${problem.op} `}<TermView term={t} /></span>)}
             </span>
           ))}
         </div>

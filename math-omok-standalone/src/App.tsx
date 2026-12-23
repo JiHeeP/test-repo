@@ -7,7 +7,9 @@ import type { OmokSetup } from './Omok'
 import { TOPICS } from './problems'
 
 const DEFAULT_OMOK: OmokSetup = { rule: 'four', mode: 'pvc', aiRate: 0.6, topic: 'dec', stage: 0, timeLimit: 30 }
-const DEFAULT_BALLOON: BalloonSetup = { seconds: 60, hint: true }
+const DEFAULT_BALLOON: BalloonSetup = { topic: 'dec', stage: 0, seconds: 60, hint: true }
+
+const ADD_SUB_STAGES = (TOPICS.find(t => t.key === 'addsub')?.stages ?? []).map((s, i): [number, string] => [i, s.label])
 
 type ChoiceProps<T> = { title: string; value: T; options: [T, string][]; onChange: (v: T) => void }
 
@@ -59,7 +61,7 @@ export default function App() {
               options={TOPICS.map(t => [t.key, t.label])}
             />
             <Choice
-              title="단계"
+              title={omok.topic === 'addsub' ? '종류' : '단계'}
               value={omok.stage}
               onChange={stage => change({ stage, timeLimit: topic.stages[stage].seconds })}
               options={topic.stages.map((s, i) => [i, s.label])}
@@ -68,9 +70,17 @@ export default function App() {
           </>
         ) : (
           <>
-            <p className="gameNote">문제: 소수의 곱셈 1단계 (2×7=14 → 0.2×0.7)</p>
+            <Choice
+              title="문제"
+              value={balloon.topic}
+              onChange={key => setBalloon(b => ({ ...b, topic: key, stage: 0, seconds: key === 'dec' ? 60 : 90 }))}
+              options={[['dec', '소수의 곱셈 (2×7=14 → 0.2×0.7)'], ['addsub', '분수의 덧셈·뺄셈']]}
+            />
+            {balloon.topic === 'addsub' && (
+              <Choice title="종류" value={balloon.stage} onChange={stage => setBalloon(b => ({ ...b, stage }))} options={ADD_SUB_STAGES} />
+            )}
             <Choice title="시간" value={balloon.seconds} onChange={seconds => setBalloon(b => ({ ...b, seconds }))} options={[[30, '30초'], [60, '60초'], [90, '90초'], [0, '무한']]} />
-            <Choice title="÷ 힌트" value={balloon.hint ? 1 : 0} onChange={v => setBalloon(b => ({ ...b, hint: v === 1 }))} options={[[1, '늘 보이기'], [0, '틀렸을 때만']]} />
+            <Choice title={balloon.topic === 'dec' ? '÷ 힌트' : '통분 힌트'} value={balloon.hint ? 1 : 0} onChange={v => setBalloon(b => ({ ...b, hint: v === 1 }))} options={[[1, '늘 보이기'], [0, '틀렸을 때만']]} />
           </>
         )}
 

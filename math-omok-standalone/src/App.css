@@ -12,7 +12,6 @@ button:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
 button.active { border-color: #2563eb; background: #dbeafe; font-weight: 700; }
 button.start, button.submit { background: #2563eb; color: white; border-color: #2563eb; font-weight: 700; }
 .card > .start { margin-top: 8px; min-height: 52px; font-size: 18px; }
-.gameNote { margin: 6px 0 0; }
 
 /* ── 게임 화면 틀 ── */
 .tablet { width: min(100%, 980px); height: calc(100vh - 20px); height: calc(100dvh - 20px); max-height: 760px; margin: 0 auto; background: #d79d5f; border: 3px solid #2f2217; border-radius: 12px; padding: 8px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 8px 24px rgba(0,0,0,.18); }
@@ -66,6 +65,7 @@ button.start, button.submit { background: #2563eb; color: white; border-color: #
 .shifts .by { color: #1d4ed8; font-size: 17px; }
 .shifts tr:last-child td { border-top: 2px solid #caa57a; }
 .fracSteps { font-size: 24px; font-weight: 700; }
+.fracSteps > span { display: inline-block; white-space: nowrap; margin-right: 6px; }
 .resultPopup { width: min(380px, 100%); background: #fff9ee; border: 2px solid #7b5a37; border-radius: 14px; padding: 18px; text-align: center; box-shadow: 0 14px 32px rgba(0,0,0,.35); }
 .resultPopup strong { display: block; margin: 8px 0 14px; font-size: 26px; color: #2f2217; }
 
@@ -82,11 +82,17 @@ button.start, button.submit { background: #2563eb; color: white; border-color: #
 .tile.ask { border-style: dashed; color: #c62828; }
 .tile.shown { border-color: #15703f; background: #e2f6ea; color: #15703f; }
 .tiles .by { min-height: 28px; font-size: 19px; color: #01579b; }
+.fracTiles { font-size: 34px; }
+.fracTiles .tile { min-height: 68px; display: grid; place-items: center; }
+.common { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; margin-top: 6px; min-height: 62px; }
+.common .tile { min-width: 0; min-height: 60px; font-size: 27px; }
+.common.hidden { visibility: hidden; }
 .rangeWrap { position: relative; flex: 1; min-height: 0; }
 .range { position: absolute; inset: 0; overflow: hidden; touch-action: none; user-select: none; cursor: crosshair; }
 .floater { position: absolute; left: 0; top: 0; width: var(--w); height: calc(var(--w) * 1.36); min-height: 0; padding: 0; border: 0; background: none; display: block; cursor: crosshair; will-change: transform; touch-action: none; }
 .skin { position: relative; display: grid; place-items: center; width: 100%; height: calc(var(--w) * 1.14); border-radius: 50% / 46% 46% 54% 54%; background: radial-gradient(circle at 32% 22%, rgba(255,255,255,.7) 0 6%, transparent 17%), var(--c); color: #102a3d; font-size: calc(var(--w) * .285); font-weight: 800; transition: opacity .25s; }
 .skin::after { content: ''; position: absolute; bottom: -8px; border: 7px solid transparent; border-top: 0; border-bottom: 10px solid var(--c); }
+.skin .frac { font-size: .92em; }
 .skin.long { font-size: calc(var(--w) * .25); }
 .floater.popped { pointer-events: none; }
 .floater.popped .skin { animation: pop .25s ease-out both; }
@@ -119,6 +125,9 @@ button.start, button.submit { background: #2563eb; color: white; border-color: #
   .tiles { grid-template-columns: auto 22px auto 22px auto; font-size: 24px; }
   .tile { min-width: 92px; padding-inline: 6px; }
   .feedback { font-size: 16px; }
+  .fracTiles { font-size: 27px; }
+  .fracTiles .tile { min-height: 58px; }
+  .common .tile { font-size: 22px; min-height: 50px; }
   .expr { font-size: 30px; }
 }
 @media (prefers-reduced-motion: reduce) {

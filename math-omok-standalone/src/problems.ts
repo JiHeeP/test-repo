@@ -1,13 +1,14 @@
 /** 자연수·소수는 text 그대로, 분수는 w(자연수 부분, 0이면 진분수) n/d */
-export type Term = { text: string } | { w: number; n: number; d: number }
-export type Topic = 'basic' | 'frac' | 'dec'
+export type Frac = { w: number; n: number; d: number }
+export type Term = { text: string } | Frac
+export type Topic = 'basic' | 'frac' | 'addsub' | 'dec'
 
 /** 자연수 곱셈에서 소수 곱셈으로 가는 한 줄: from ÷ by = to */
 export type Shift = { from: string; by: number; to: string }
 
 export type Problem = {
   left: Term
-  op: '×' | '÷'
+  op: '×' | '÷' | '+' | '−'
   right: Term
   answer: Term
   /** 문제 위에 먼저 보여 주는 자연수 곱셈식 */
@@ -15,6 +16,8 @@ export type Problem = {
   /** 틀렸을 때 보여 주는 풀이 */
   shifts?: Shift[]
   fracSteps?: Term[][]
+  /** 분모가 다른 덧셈·뺄셈에서 두 분수를 통분한 것 */
+  common?: [Frac, Frac]
 }
 
 export type Input = { num: string; w: string; n: string; d: string }
@@ -40,6 +43,15 @@ export const TOPICS: { key: Topic; label: string; stages: { label: string; secon
     ],
   },
   {
+    key: 'addsub',
+    label: '분수의 덧셈·뺄셈',
+    stages: [
+      { label: '덧셈·뺄셈 섞기', seconds: 0 },
+      { label: '덧셈만', seconds: 0 },
+      { label: '뺄셈만', seconds: 0 },
+    ],
+  },
+  {
     key: 'basic',
     label: '곱셈·나눗셈',
     stages: [
@@ -53,7 +65,9 @@ const randInt = (min: number, max: number) => Math.floor(Math.random() * (max - 
 const pick = <T,>(arr: T[]): T => arr[randInt(0, arr.length - 1)]
 const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a)
 
-export const isFrac = (t: Term): t is { w: number; n: number; d: number } => 'd' in t
+export const isFrac = (t: Term): t is Frac => 'd' in t
+/** 답을 견주거나 key로 쓸 때의 글자. 예: '0.14', '2 1/3' */
+export const termKey = (t: Term) => (isFrac(t) ? `${t.w ? `${t.w} ` : ''}${t.n}/${t.d}` : t.text)
 const num = (n: number): Term => ({ text: String(n) })
 
 /* ── 소수 ── */
@@ -107,22 +121,27 @@ function decimalDirect(): Problem {
   return decimalProblem(oneDecimal(), 1, oneDecimal(), 1, false)
 }
 
-export type BalloonQuestion = { problem: Problem; choices: string[] }
+export type BalloonQuestion = { problem: Problem; choices: Term[] }
+
+function shuffle<T>(items: T[]): T[] {
+  const list = [...items]
+  for (let k = list.length - 1; k > 0; k -= 1) {
+    const other = randInt(0, k)
+    ;[list[k], list[other]] = [list[other], list[k]]
+  }
+  return list
+}
 
 /** 풍선 보기 5개: 숫자는 같고 소수점 자리만 다르다 (14, 1.4, 0.14, 0.014, 0.0014). 정답은 늘 가운데 셋 중 하나다. */
-export function balloonQuestion(): BalloonQuestion {
+function decimalQuestion(): BalloonQuestion {
   const { a, i, b, j } = decimalSeed()
-  const choices = [0, 1, 2, 3, 4].map(places => shiftPoint(a * b, places))
-  for (let k = choices.length - 1; k > 0; k -= 1) {
-    const other = randInt(0, k)
-    ;[choices[k], choices[other]] = [choices[other], choices[k]]
-  }
-  return { problem: decimalProblem(a, i, b, j, true), choices }
+  const choices = [0, 1, 2, 3, 4].map(places => ({ text: shiftPoint(a * b, places) }))
+  return { problem: decimalProblem(a, i, b, j, true), choices: shuffle(choices) }
 }
 
 /* ── 분수 (답은 기약분수, 1보다 크면 대분수) ── */
 
-function properFrac(maxDen: number, w = 0): Term & { w: number; n: number; d: number } {
+function properFrac(maxDen: number, w = 0): Frac {
   for (;;) {
     const d = randInt(2, maxDen)
     const n = randInt(1, d - 1)
@@ -165,6 +184,94 @@ function fracByStage(stage: number): Problem {
   return swap ? fracProblem(second, first) : fracProblem(first, second)
 }
 
+/* ── 분수의 덧셈·뺄셈 (분모 같음·다름, 진분수·대분수를 섞는다) ── */
+
+/** 두 분수는 저마다 반반으로 진분수나 대분수가 된다. 분모도 반반으로 같거나 다르고, 다르면 통분한 분모가 36 이하다. */
+function addSubPair(): [Frac, Frac] {
+  const sameDen = Math.random() < 0.5
+  const whole = () => (Math.random() < 0.5 ? 0 : randInt(1, 4))
+  if (sameDen) {
+    const d = randInt(3, 10)
+    return [{ w: whole(), n: randInt(1, d - 1), d }, { w: whole(), n: randInt(1, d - 1), d }]
+  }
+  for (;;) {
+    const a = properFrac(10, whole())
+    const b = properFrac(10, whole())
+    if (a.d !== b.d && (a.d * b.d) / gcd(a.d, b.d) <= 36) return [a, b]
+  }
+}
+
+function addSubProblem(op: '+' | '−'): Problem {
+  let [left, right] = addSubPair()
+  if (op === '−') {
+    const diff = (left.w * left.d + left.n) * right.d - (right.w * right.d + right.n) * left.d
+    if (diff < 0) [left, right] = [right, left]
+  }
+  const d = (left.d * right.d) / gcd(left.d, right.d)
+  const a: Frac = { w: left.w, n: (left.n * d) / left.d, d }
+  const b: Frac = { w: right.w, n: (right.n * d) / right.d, d }
+  const steps: Term[][] = []
+  if (left.d !== right.d) steps.push([a, b])
+
+  let sum: Frac
+  if (op === '+') {
+    sum = { w: a.w + b.w, n: a.n + b.n, d }
+    steps.push([sum])
+    if (sum.n > d) { // 받아올림
+      sum = { w: sum.w + 1, n: sum.n - d, d }
+      steps.push([sum])
+    }
+  } else {
+    const from = a.n < b.n ? { w: a.w - 1, n: a.n + d, d } : a // 받아내림
+    if (from !== a) steps.push([from, b])
+    sum = { w: from.w - b.w, n: from.n - b.n, d }
+    steps.push([sum])
+  }
+  const answer = fracAnswer(sum.w * d + sum.n, d)
+  if (gcd(sum.n, d) > 1) steps.push([answer])
+  return { left, op, right, answer, fracSteps: steps, common: left.d !== right.d ? [a, b] : undefined }
+}
+
+/** 풍선 보기 5개: 정답 하나와, 학생이 자주 하는 실수로 나온 답 넷 */
+function addSubQuestion(problem: Problem): BalloonQuestion {
+  const { left, right, answer, op } = problem
+  if (!isFrac(left) || !isFrac(right) || !isFrac(answer)) throw new Error('분수 문제가 아닙니다.')
+  const [a, b] = problem.common ?? [left, right]
+  const d = a.d
+  const value = toImproper(answer)
+  const target = (value.n * d) / value.d // 정답을 분모 d로 쓴 분자
+  const bigger = Math.max(left.d, right.d)
+  const mistakes = op === '+'
+    ? [
+        fracAnswer((left.w + right.w) * (left.d + right.d) + left.n + right.n, left.d + right.d), // 분모끼리 더함
+        fracAnswer((left.w + right.w) * bigger + left.n + right.n, bigger), // 통분하지 않고 분자끼리 더함
+        fracAnswer(target - d, d), // 받아올림을 빠뜨림
+      ]
+    : [
+        fracAnswer((left.w - right.w) * bigger + Math.abs(left.n - right.n), bigger), // 통분하지 않고 분자끼리 뺌
+        fracAnswer((a.w - b.w) * d + Math.abs(a.n - b.n), d), // 큰 분자에서 작은 분자를 뺌
+        fracAnswer(target + d, d), // 받아내림하고 자연수를 줄이지 않음
+      ]
+  const near = [1, -1, 2, -2].map(k => fracAnswer(target + k, d))
+  const far = [d + 1, d - 1, d, 2 * d, 2 * d + 1, 2 * d - 1].map(k => fracAnswer(target + k, d))
+
+  const choices: Term[] = [answer]
+  const used = new Set([termKey(answer)])
+  for (const t of [...shuffle(mistakes), ...shuffle(near), ...far]) {
+    if (choices.length === 5) break
+    if (!isFrac(t) || t.w < 0 || t.n <= 0 || used.has(termKey(t))) continue
+    used.add(termKey(t))
+    choices.push(t)
+  }
+  return { problem, choices: shuffle(choices) }
+}
+
+export function balloonQuestion(topic: BalloonTopic, stage: number): BalloonQuestion {
+  return topic === 'dec' ? decimalQuestion() : addSubQuestion(generateProblem('addsub', stage))
+}
+
+export type BalloonTopic = 'dec' | 'addsub'
+
 /* ── 곱셈·나눗셈 (원래 있던 문제) ── */
 
 function basicProblem(stage: number): Problem {
@@ -196,7 +303,7 @@ export function generateProblem(topic: Topic, stage: number): Problem {
     return decimalProblem(a, i, b, j, true)
   }
   for (;;) {
-    const p = fracByStage(stage)
+    const p = topic === 'frac' ? fracByStage(stage) : addSubProblem(stage === 0 ? pick(['+', '−']) : stage === 1 ? '+' : '−')
     if (isFrac(p.answer)) return p // 답이 자연수로 떨어지는 문제는 내지 않는다
   }
 }
