@@ -1,14 +1,17 @@
 import type { ReactNode } from 'react'
 import { useEffect, useEffectEvent, useState } from 'react'
 import ArcheryRange from './ArcheryRange'
-import { Solution } from './MathView'
-import type { BalloonQuestion, Problem } from './problems'
-import { balloonQuestion, isFrac } from './problems'
+import { Solution, TermView } from './MathView'
+import type { BalloonQuestion, BalloonTopic, Problem, Term } from './problems'
+import { balloonQuestion, termKey } from './problems'
 
 export type BalloonSetup = {
+  topic: BalloonTopic
+  /** 분수의 덧셈·뺄셈: 0 섞기, 1 덧셈, 2 뺄셈 */
+  stage: number
   /** 0이면 무한 */
   seconds: number
-  /** ÷10, ÷100 힌트를 처음부터 보여 줄지 */
+  /** ÷10·÷100이나 통분한 식을 처음부터 보여 줄지 */
   hint: boolean
 }
 
@@ -20,13 +23,12 @@ const POINT_WRONG = 5
 const RECORD_KEY = 'mathBalloonRecords'
 const RECORDS_SHOWN = 5
 
-const keyOf = (q: BalloonQuestion) => `${q.problem.given}|${JSON.stringify([q.problem.left, q.problem.right])}`
-const textOf = (t: Problem['answer']) => (isFrac(t) ? '' : t.text)
+const keyOf = (q: BalloonQuestion) => `${q.problem.given}|${termKey(q.problem.left)} ${q.problem.op} ${termKey(q.problem.right)}`
 
-function newQuestion(recent: BalloonQuestion[]): BalloonQuestion {
+function newQuestion(setup: BalloonSetup, recent: BalloonQuestion[]): BalloonQuestion {
   const used = recent.slice(-10).map(keyOf)
   for (;;) {
-    const q = balloonQuestion()
+    const q = balloonQuestion(setup.topic, setup.stage)
     if (!used.includes(keyOf(q))) return q
   }
 }
@@ -49,7 +51,7 @@ function saveRecord(record: GameRecord): GameRecord[] {
 export default function Balloon({ setup, onExit }: { setup: BalloonSetup; onExit: () => void }) {
   /** 틀린 문제 다시 하기: 시간제한과 기록 없이 이 문제들만 푼다 */
   const [retry, setRetry] = useState<BalloonQuestion[] | null>(null)
-  const [asked, setAsked] = useState(() => [newQuestion([])])
+  const [asked, setAsked] = useState(() => [newQuestion(setup, [])])
   const [missed, setMissed] = useState<BalloonQuestion[]>([])
   const [phase, setPhase] = useState<Phase>('play')
   const [score, setScore] = useState(0)
@@ -69,13 +71,13 @@ export default function Balloon({ setup, onExit }: { setup: BalloonSetup; onExit
 
   const next = () => {
     if (retry && asked.length === retry.length) return finish()
-    setAsked([...asked, retry ? retry[asked.length] : newQuestion(asked)])
+    setAsked([...asked, retry ? retry[asked.length] : newQuestion(setup, asked)])
     setPhase('play')
   }
 
   const begin = (questions: BalloonQuestion[] | null) => {
     setRetry(questions)
-    setAsked([questions ? questions[0] : newQuestion([])])
+    setAsked([questions ? questions[0] : newQuestion(setup, [])])
     setMissed([])
     setPhase('play')
     setScore(0)
@@ -84,9 +86,9 @@ export default function Balloon({ setup, onExit }: { setup: BalloonSetup; onExit
     setRecords([])
   }
 
-  const hit = (value: string) => {
+  const hit = (value: Term) => {
     if (phase !== 'play') return // 화살이 날아가는 동안 시간이 끝난 경우
-    if (value === textOf(question.problem.answer)) {
+    if (termKey(value) === termKey(question.problem.answer)) {
       setScore(score + POINT_RIGHT)
       setRight(right + 1)
       setPhase('right')
@@ -165,14 +167,14 @@ export default function Balloon({ setup, onExit }: { setup: BalloonSetup; onExit
           <ArcheryRange
             key={`${keyOf(question)}-${asked.length}`}
             choices={question.choices}
-            answer={textOf(question.problem.answer)}
+            answer={question.problem.answer}
             revealed={phase === 'wrong'}
             onHit={hit}
           />
           {phase === 'right' && <div className="feedback right" role="status">정답! +{POINT_RIGHT}</div>}
           {phase === 'wrong' && (
             <div className="feedback wrong" role="status">
-              아쉬워요! 정답은 {textOf(question.problem.answer)}
+              아쉬워요! 정답은 <TermView term={question.problem.answer} />
               <button className="submit" autoFocus onClick={next}>다음 문제</button>
             </div>
           )}
@@ -184,7 +186,8 @@ export default function Balloon({ setup, onExit }: { setup: BalloonSetup; onExit
 
 /** 자연수 식 위, 소수 식 아래. 세로로 몇으로 나눴는지 보인다. */
 function Tiles({ problem, hint, shown }: { problem: Problem; hint: boolean; shown: boolean }) {
-  const shifts = problem.shifts ?? []
+  if (!problem.shifts) return <FracTiles problem={problem} hint={hint} shown={shown} />
+  const shifts = problem.shifts
   const signs = ['×', '=']
   const row = (cell: (i: number) => ReactNode, sign: boolean) =>
     shifts.map((_, i) => [cell(i), i < 2 && <span key={`s${i}`}>{sign ? signs[i] : ''}</span>])
@@ -194,7 +197,29 @@ function Tiles({ problem, hint, shown }: { problem: Problem; hint: boolean; show
       {row(i => <span key={i} className="by">{hint && (shifts[i].by === 1 ? '↓ 그대로' : `↓ ÷ ${shifts[i].by}`)}</span>, false)}
       {row(i => (i < 2
         ? <span key={i} className="tile">{shifts[i].to}</span>
-        : <span key={i} className={`tile ${shown ? 'shown' : 'ask'}`}>{shown ? textOf(problem.answer) : '?'}</span>), true)}
+        : <span key={i} className={`tile ${shown ? 'shown' : 'ask'}`}>{shown ? <TermView term={problem.answer} /> : '?'}</span>), true)}
+    </div>
+  )
+}
+
+/** 문제 아래에 통분한 식. 분모가 같으면 통분할 것이 없다고 알려 준다. */
+function FracTiles({ problem, hint, shown }: { problem: Problem; hint: boolean; shown: boolean }) {
+  const { left, right, op, answer, common } = problem
+  return (
+    <div className="tiles fracTiles">
+      <span className="tile"><TermView term={left} /></span>
+      <span>{op}</span>
+      <span className="tile"><TermView term={right} /></span>
+      <span>=</span>
+      <span className={`tile ${shown ? 'shown' : 'ask'}`}>{shown ? <TermView term={answer} /> : '?'}</span>
+      {common ? (
+        <div className={`common ${hint ? '' : 'hidden'}`}>
+          <span className="by">통분하면</span>
+          <span className="tile base"><TermView term={common[0]} /></span>
+          <span>{op}</span>
+          <span className="tile base"><TermView term={common[1]} /></span>
+        </div>
+      ) : <div className={`common ${hint ? '' : 'hidden'}`}><span className="by">분모가 같아요</span></div>}
     </div>
   )
 }

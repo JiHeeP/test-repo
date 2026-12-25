@@ -32,6 +32,10 @@ export default function QuestionModal({ problem, hideWhole, timeLeft, failed, on
   const press = (key: string) => {
     setNotice('')
     if (key === 'C') return setInput(EMPTY_INPUT)
+    // 0 4/10 처럼 쓰지 않게, 분수 답의 칸은 0으로 시작할 수 없다 (10, 20의 0은 쓸 수 있다)
+    if (asFrac && key === '0' && !input[field]) {
+      return setNotice(field === 'w' ? '자연수가 없으면 0을 쓰지 않고 비워 둬요.' : '0으로 시작하는 수는 쓸 수 없어요.')
+    }
     setInput(prev => {
       const value = prev[field]
       if (key === '⌫') return { ...prev, [field]: value.slice(0, -1) }
@@ -73,7 +77,7 @@ export default function QuestionModal({ problem, hideWhole, timeLeft, failed, on
   }
 
   const box = (key: keyof Input, label: string) => (
-    <button type="button" aria-label={label} className={`answerBox ${key} ${field === key ? 'on' : ''}`} onClick={() => setField(key)}>
+    <button type="button" aria-label={label} className={`answerBox ${key} ${field === key ? 'on' : ''} ${input[key] ? '' : 'empty'}`} onClick={() => setField(key)}>
       {input[key]}
     </button>
   )
@@ -90,7 +94,7 @@ export default function QuestionModal({ problem, hideWhole, timeLeft, failed, on
               <span className="fracBoxes">{box('n', '분자')}<i />{box('d', '분모')}</span>
             </div>
           ) : box('num', '답')}
-          <p className={`notice ${notice ? 'alert' : ''}`} role="status">{notice || (asFrac ? '칸을 누르고 숫자를 써요.' : '')}</p>
+          <p className={`notice ${notice ? 'alert' : ''}`} role="status">{notice || (!asFrac ? '' : hideWhole ? '칸을 누르고 숫자를 써요.' : '자연수가 없으면 앞 칸은 비워 둬요.')}</p>
         </div>
         <div className="padSide">
           <div className="keypad">

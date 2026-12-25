@@ -1,14 +1,17 @@
 import type { CSSProperties } from 'react'
 import { useEffect, useRef, useState } from 'react'
+import { TermView } from './MathView'
+import type { Term } from './problems'
+import { isFrac, termKey } from './problems'
 
 type Body = { x: number; y: number; vx: number; vy: number }
 
 type Props = {
-  choices: string[]
-  answer: string
+  choices: Term[]
+  answer: Term
   /** 틀린 뒤 정답 풍선을 가리켜 보여 준다 */
   revealed: boolean
-  onHit: (value: string) => void
+  onHit: (value: Term) => void
 }
 
 const COLORS = ['#ff9aa2', '#ffd166', '#8fdc9b', '#c7a6f5', '#ffb37a']
@@ -28,7 +31,7 @@ export default function ArcheryRange({ choices, answer, revealed, onHit }: Props
   const nodes = useRef<(HTMLButtonElement | null)[]>([])
   const bodies = useRef<Body[]>([])
   const target = useRef<number | null>(null)
-  const [popped, setPopped] = useState<string | null>(null)
+  const [popped, setPopped] = useState<Term | null>(null)
 
   useEffect(() => {
     const el = range.current
@@ -119,14 +122,14 @@ export default function ArcheryRange({ choices, answer, revealed, onHit }: Props
     <div className="range" ref={range}>
       {choices.map((value, i) => (
         <button
-          key={value}
+          key={termKey(value)}
           ref={node => { nodes.current[i] = node }}
-          className={`floater ${popped === value ? 'popped' : ''} ${revealed ? (value === answer ? 'answer' : 'faded') : ''}`}
+          className={`floater ${popped === value ? 'popped' : ''} ${revealed ? (termKey(value) === termKey(answer) ? 'answer' : 'faded') : ''}`}
           style={{ '--c': COLORS[i], transform: 'translate(-300px, 0)' } as CSSProperties}
           onPointerDown={() => shoot(i)}
           onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') shoot(i) }}
         >
-          <span className={`skin ${value.length > 5 ? 'long' : ''}`}>{value}</span>
+          <span className={`skin ${termKey(value).length > 5 && !isFrac(value) ? 'long' : ''}`}><TermView term={value} /></span>
           {popped === value && SPARKS.map((style, k) => <i key={k} className="spark" style={style} />)}
         </button>
       ))}
